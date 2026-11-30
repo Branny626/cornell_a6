@@ -92,9 +92,11 @@ public class GameModel {
      */
     private int numLives;
 
-    // TODO 3.2: Add a field to keep track of the Direction associated with the most recent player
-    //  input.  Also, add a `playerCommand()` accessor and an `updatePlayerCommand()` mutator method
-    //  for this field.
+    /**
+     *  Direction associated with the most recent player input.
+     */
+    private Direction playerCommand;
+
 
     /**
      * Helper object for managing property change notifications.
@@ -104,6 +106,20 @@ public class GameModel {
     /* ****************************************************************
      * Game construction                                              *
      **************************************************************** */
+
+    /**
+     *  Accessor method returning direction associated with the most recent player input.
+     */
+    public Direction playerCommand(){
+        return this.playerCommand;
+    }
+
+    /**
+     * Mutator method modifying the direction associated with the most recent player input.
+     */
+    public void updatePlayerCommand(Direction x){
+        playerCommand = x;
+    }
 
     /**
      * Construct a new game model using the given arrays of tile types and elevations
