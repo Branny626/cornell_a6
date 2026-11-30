@@ -325,12 +325,17 @@ public class GameModel {
      */
     public void processPacMannArrival() {
         MazeVertex v = pacMann().nearestVertex();
-
-        // TODO 3.1: Update the model based on PacMann's arrival at vertex `v`. If there is an item
-        //  positioned on `v`, remove it (it was eaten by PacMann). If this was a DOT, increase the
-        //  score by 10 and notify "score" observers. If this was a PELLET, increase the score by
-        //  50, notify "score" observers, and initiate the FLEE sequence.  Pay careful attention to
-        //  the invariant on `items`.
+        Item current = items.get(v);
+        if(current != null){
+            if(current == Item.DOT){
+                addToScore(10);
+            }
+            else{
+                addToScore(50);
+                startFlee();
+            }
+            items.remove(v);
+        }
     }
 
     /**
