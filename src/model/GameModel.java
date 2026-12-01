@@ -108,20 +108,6 @@ public class GameModel {
      **************************************************************** */
 
     /**
-     *  Accessor method returning direction associated with the most recent player input.
-     */
-    public Direction playerCommand(){
-        return this.playerCommand;
-    }
-
-    /**
-     * Mutator method modifying the direction associated with the most recent player input.
-     */
-    public void updatePlayerCommand(Direction x){
-        playerCommand = x;
-    }
-
-    /**
      * Construct a new game model using the given arrays of tile types and elevations
      */
     public GameModel(GameMap map, Randomness randomness, boolean withAI) {
@@ -139,8 +125,7 @@ public class GameModel {
         state = GameState.READY;
 
         actors = new ArrayList<>();
-        // Uncomment the following line after completing TODO 3.4
-        // actors.add(new PacMannManual(this));
+        actors.add(new PacMannManual(this));
         // (Optional) Replace the above line with the following after completing TODO 6.1
         //actors.add(withAI ? new PacMannAI(this) : new PacMannManual(this));
         // Uncomment the following line after completing TODO 4.3A
@@ -312,6 +297,13 @@ public class GameModel {
         return numLives;
     }
 
+    /**
+     *  Returns the direction associated with the most recent player input.
+     */
+    public Direction playerCommand(){
+        return playerCommand;
+    }
+
     /* ****************************************************************
      * Methods that update the game state                             *
      **************************************************************** */
@@ -341,17 +333,19 @@ public class GameModel {
      */
     public void processPacMannArrival() {
         MazeVertex v = pacMann().nearestVertex();
-        Item current = items.get(v);
-        if(current != null){
-            if(current == Item.DOT){
-                addToScore(10);
-            }
-            else{
-                addToScore(50);
-                startFlee();
-            }
-            items.remove(v);
+        Item current = itemAt(v);
+
+        if (current == Item.DOT) {
+            addToScore(10);
         }
+        else if (current == Item.PELLET) {
+            addToScore(50);
+            startFlee();
+        }
+        else {
+            return;
+        }
+        items.remove(v);
     }
 
     /**
@@ -406,6 +400,13 @@ public class GameModel {
     private void victory() {
         assert state == GameState.PLAYING;
         setState(GameState.VICTORY);
+    }
+
+    /**
+     * Updates the direction associated with the most recent player input.
+     */
+    public void updatePlayerCommand(Direction x){
+        playerCommand = x;
     }
 
     /* ****************************************************************

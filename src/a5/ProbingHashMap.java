@@ -5,11 +5,11 @@ import java.util.NoSuchElementException;
 
 /**
  * A map with keys of type 'K' and values of type `V`, implemented using a hash table with linear
- * probing. 
+ * probing.
  */
 public class ProbingHashMap<K, V> implements Map<K, V> {
     /**
-     * Represents an association of a `key` (of type `K`) with a `value` (of type `V`).
+     * Represents an association of a key `key` (of type `K`) with a value `value` (of type `V`).
      */
     private record Entry<K, V>(K key, V value) { }
 
@@ -42,10 +42,18 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
      */
     private Entry<K, V>[] entries;
 
-    // TODO 2.1a-b: Add additional fields as required to meet runtime requirements. Be sure to
-    //  document these fields with a description of how to interpret their values and list any of 
-    //  their invariants.
+    /**
+     * The number of keys currently in this map (non-null, non-tombstone entries in `entries`).
+     * Invariant: 0 <= size <= entries.length.
+     */
+    private int size;
 
+    /**
+     * The number of tombstones currently in `entries`, i.e., the number of indices `i` such that
+     * `entries[i] == TOMBSTONE`.
+     * Invariant: 0 <= unclearedTombs and size + unclearedTombs <= entries.length.
+     */
+    private int unclearedTombs;
 
     /**
      * Create a new empty `ProbingHashMap`.
@@ -53,7 +61,8 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
     @SuppressWarnings("unchecked")
     public ProbingHashMap() {
         entries = new Entry[INITIAL_CAPACITY];
-        // TODO 2.1a-b: Initialize any additional fields you introduced above.
+        size = 0;
+        unclearedTombs = 0;
     }
 
     /**
@@ -61,18 +70,14 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
      */
     @Override
     public int size() {
-        // TODO 2.1a: Complete the definition of this method to satisfy its specifications and
-        //  meet its runtime requirement.
-        throw new UnsupportedOperationException();
+        return size;
     }
 
     /**
      * Returns the current load factor of the hash table backing this map. Runs in O(1) time.
      */
     private double loadFactor() {
-        // TODO 2.1b: Complete the definition of this method to satisfy its specifications and
-        //  meet its runtime requirement.
-        throw new UnsupportedOperationException();
+        return ((double)size+unclearedTombs)/entries.length;
     }
 
 
@@ -82,8 +87,18 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
      * corresponding to the key's hash code (wrapping around).
      */
     private int findEntry(K key) {
-        // TODO 2.2a: Implement this method as specified.
-        throw new UnsupportedOperationException();
+        int i = ((key.hashCode() % entries.length) + entries.length) % entries.length;
+        int firstTomb = -1;
+        while(entries[i]!=null){
+            if (entries[i].key()==null){
+                firstTomb = (firstTomb==-1)? i : firstTomb;
+            }
+            else if(entries[i].key().equals(key)){
+                return i;
+            }
+            i = (i+1) % entries.length;
+        }
+        return (firstTomb==-1)? i : firstTomb;
     }
 
     /**
@@ -92,8 +107,10 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
      */
     @Override
     public boolean containsKey(K key) {
-        // TODO 2.2b: Implement this method according to its specifications.
-        throw new UnsupportedOperationException();
+        if(entries[findEntry(key)] == null || entries[findEntry(key)].key() == null){
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -102,8 +119,10 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
      */
     @Override
     public V get(K key) {
-        // TODO 2.2c: Implement this method according to its specifications.
-        throw new UnsupportedOperationException();
+        if (containsKey(key)){
+            return entries[findEntry(key)].value();
+        }
+        throw new NoSuchElementException();
     }
 
     /**
@@ -112,8 +131,35 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
      */
     @Override
     public void put(K key, V value) {
-        // TODO 2.2d: Implement this method according to its specifications.
-        throw new UnsupportedOperationException();
+        Entry<K,V> check = entries[findEntry(key)];
+        if(check == TOMBSTONE || check == null){
+            size++;
+            if(check == TOMBSTONE){
+                unclearedTombs--;
+            }
+        }
+        entries[findEntry(key)] = new Entry<K,V>(key,value);
+        if (loadFactor() > MAX_LOAD_FACTOR){
+            resize();
+        }
+    }
+
+    /**
+     * Doubles the capacity of 'entries' when the load factor of entries is greater than its maximum load capacity
+     * (0.5) in ths case. Every entry is rehashed into table determined by its key's hash code and the new capacity.
+     * Tombstones are omitted and not carried over, `unclearedTombs` is reset to 0. Size is unchanged, runs in O(N) time.
+     */
+
+    @SuppressWarnings("unchecked")
+    private void resize(){
+        unclearedTombs = 0;
+        Entry<K, V>[] copy = entries;
+        entries = new Entry[2*copy.length];
+        for (int i = 0; i< copy.length; i++){
+            if (copy[i] !=null && copy[i].key()!= null){
+                entries[findEntry(copy[i].key())] = copy[i];
+            }
+        }
     }
 
 
@@ -125,10 +171,19 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
     @Override
     @SuppressWarnings("unchecked")
     public V remove(K key) {
-        // TODO 2.2e: Implement this method according to its specifications.
-        throw new UnsupportedOperationException();
+        if (entries[findEntry(key)] == null || entries[findEntry(key)] == TOMBSTONE){
+            throw new NoSuchElementException();
+        }
+        Entry<K,V> i = entries[findEntry(key)];
+        entries[findEntry(key)] = TOMBSTONE;
+        unclearedTombs++;
+        size--;
+        return i.value();
     }
 
+    /**
+     * Returns a new ProbingHashMapIterator()
+     */
     @Override
     public Iterator<K> iterator() {
         return new ProbingHashMapIterator();
@@ -156,8 +211,8 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
 
         /**
          * Set `iNext` to the first index `i` not less than the current value of `iNext` such that
-         * `entries[i] != null` and 'entries[i] != TOMBSTONE', or set it to `entries.length` if 
-         * there are no remaining non-null and non-tombstone entries.  Note that if `iNext` is 
+         * `entries[i] != null` and 'entries[i] != TOMBSTONE', or set it to `entries.length` if
+         * there are no remaining non-null and non-tombstone entries.  Note that if `iNext` is
          * already the index of a non-null and non-tombstone entry, then it will not be changed.
          */
         private void findNext() {
@@ -166,11 +221,17 @@ public class ProbingHashMap<K, V> implements Map<K, V> {
             }
         }
 
+        /**
+         * Returns true if the iteration has more elements.
+         */
         @Override
         public boolean hasNext() {
             return iNext < entries.length;
         }
 
+        /**
+         * Returns the next element in the iteration
+         */
         @Override
         public K next() {
             if (!hasNext()) {

@@ -96,20 +96,68 @@ public class DynamicMinPQ<KeyType> {
      * `0 <= i,j < heap.size()`.
      */
     private void swap(int i, int j) {
-        // TODO 3.1a: Implement this method according to its specification
-        throw new UnsupportedOperationException();
+        assert 0 <= i && i < heap.size();
+        assert 0 <= j && j < heap.size();
+
+        Entry<KeyType> temp = heap.get(i);
+        heap.set(i, heap.get(j));
+        index.put(heap.get(j).key(), i);
+        heap.set(j, temp);
+        index.put(temp.key, j);
     }
 
-    // TODO 3.1b: Implement private helper methods for bubbling entries up and down in the heap.
-    //  Their interfaces are up to you, but you must write precise specifications.
+    /** Repeatedly swaps the element in index `k` in `heap[0..size)` with
+     *  its larger parent until it resides at the root node or it is smaller
+     *  than its parent. Requires that 0 <= k < size(). Requires that the
+     *  heap invariant holds for all nodes except 'k' and its parent. Ensures
+     *  that the heap invariant is true after running.
+     */
+    private void bubbleUp(int k) {
+        int size = size();
+        assert 0 <= k && k < size;
+        while (k > 0 && compare(heap.get(k), heap.get((k-1)/2)) < 0) {
+            swap(k, (k-1)/2);
+            k = (k-1)/2;
+        }
+    }
+
+    /** Repeatedly swaps the element in index `k` in `heap[0..size)` with
+     *  its smaller child until it resides at a heap leaf or it is not larger
+     *  than any of its children. Requires that 0 <= k < size(). Requires that the
+     *  heap invariant holds for all nodes except 'k' and its children. Ensures
+     *  that the heap invariant is true after running.
+     */
+    private void bubbleDown(int k) {
+        int size = size();
+        assert 0 <= k && k < size;
+        while (true) {
+            if (2*k+1 < size && compare(heap.get(k), heap.get(2*k+1)) > 0) {
+                if (2*k+2 < size && compare(heap.get(2*k+1), heap.get(2*k+2)) > 0) {
+                    swap(k, 2 * k + 2);
+                    k =  2 * k + 2;
+                } else {
+                    swap(k, 2 * k + 1);
+                    k = 2 * k + 1;
+                }
+            }
+            else if (2*k+2 < size && compare(heap.get(k), heap.get(2*k+2)) > 0) {
+                swap(k, 2 * k + 2);
+                k = 2 * k + 2;
+            }
+            else
+                return;
+        }
+    }
 
     /**
      * Add element `key` to this queue, associated with priority `priority`.  Requires `key` is not
      * contained in this queue.
      */
     private void add(KeyType key, double priority) {
-        // TODO 3.1c: Implement this method according to its specification
-        throw new UnsupportedOperationException();
+        assert !index.containsKey(key);
+        heap.add(new Entry<>(key, priority));
+        index.put(key, size() - 1);
+        bubbleUp(size() - 1);
     }
 
     /**
@@ -118,9 +166,13 @@ public class DynamicMinPQ<KeyType> {
      */
     private void update(KeyType key, double priority) {
         assert index.containsKey(key);
-
-        // TODO 3.1d: Implement this method according to its specification
-        throw new UnsupportedOperationException();
+        Entry<KeyType> temp = heap.get(index.get(key));
+        heap.set(index.get(key), new Entry<>(key, priority));
+        if (compare(heap.get(index.get(key)), temp) > 0) {
+            bubbleDown(index.get(key));
+        }  else {
+            bubbleUp(index.get(key));
+        }
     }
 
     /**
@@ -142,8 +194,17 @@ public class DynamicMinPQ<KeyType> {
      * Throws NoSuchElementException if this queue is empty.
      */
     public KeyType remove() {
-        // TODO 3.1e: Implement this method according to its specification
-        throw new UnsupportedOperationException();
+        if  (heap.isEmpty()) {
+            throw new NoSuchElementException();
+        }
+        KeyType temp = heap.getFirst().key();
+        swap(0, heap.size() - 1);
+        heap.remove(size()-1);
+        index.remove(temp);
+        if (!heap.isEmpty()) {
+            bubbleDown(0);
+        }
+        return temp;
     }
 
 }

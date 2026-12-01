@@ -16,6 +16,8 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
+
+import graph.MazeGraph;
 import model.GameModel;
 import util.Randomness;
 
@@ -305,17 +307,44 @@ public class GameFrame extends JFrame implements KeyListener {
         // do nothing
     }
 
+    /**
+     * Responds to the key pressed by the user by carrying out an action.
+     * When the left arrow or letter 'a' key is pressed, this is interpreted as a
+     * LEFT directional command, and the model should be updated to reflect this. Similarly,
+     * pressing the right arrow or letter 'd' is interpreted as a RIGHT directional command.
+     * The up arrow and letter 'w' are interpreted as UP directional commands. The down arrow
+     * and letter 's' are interpreted as DOWN directional commands. Pressing the space key
+     * should have the same effect as pressing the start/pause button in the GUI. Also, when
+     * directional commands are entered when the game is PAUSED or between lives (in state
+     * LIFESTART), the game should begin RUNNING and the timer should start.
+     */
     @Override
     public void keyPressed(KeyEvent e) {
-        // TODO 3.4: Complete the definition of this KeyListener method to respond to key pressed by
-        //  the user. When the left arrow or letter 'a' key is pressed, this is interpreted as a
-        //  LEFT directional command, and the model should be updated to reflect this. Similarly,
-        //  pressing the right arrow or letter 'd' is interpreted as a RIGHT directional command.
-        //  The up arrow and letter 'w' are interpreted as UP directional commands. The down arrow
-        //  and letter 's' are interpreted as DOWN directional commands. Pressing the space key
-        //  should have the same effect as pressing the start/pause button in the GUI. Also, when
-        //  directional commands are entered when the game is PAUSED or between lives (in state
-        //  LIFESTART), the game should begin RUNNING and the timer should start.
+        if (e.getKeyCode() == KeyEvent.VK_LEFT || e.getKeyCode() == KeyEvent.VK_A) {
+            model.updatePlayerCommand(MazeGraph.Direction.LEFT);
+            if (state != PlayState.RUNNING) {
+                processStartPause();
+            }
+        } else if (e.getKeyCode() == KeyEvent.VK_DOWN || e.getKeyCode() == KeyEvent.VK_S) {
+            model.updatePlayerCommand(MazeGraph.Direction.DOWN);
+            if (state != PlayState.RUNNING) {
+                processStartPause();
+            }
+        }  else if (e.getKeyCode() == KeyEvent.VK_UP || e.getKeyCode() == KeyEvent.VK_W) {
+            model.updatePlayerCommand(MazeGraph.Direction.UP);
+            if (state != PlayState.RUNNING) {
+                processStartPause();
+            }
+        }  else if (e.getKeyCode() == KeyEvent.VK_RIGHT || e.getKeyCode() == KeyEvent.VK_D) {
+            model.updatePlayerCommand(MazeGraph.Direction.RIGHT);
+            if (state != PlayState.RUNNING) {
+                processStartPause();
+            }
+        }
+        else if (e.getKeyCode() == KeyEvent.VK_SPACE) {
+            processStartPause();
+        }
+
     }
 
     @Override
