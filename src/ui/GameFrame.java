@@ -2,19 +2,12 @@ package ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.event.HierarchyEvent;
-import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
+import java.awt.event.*;
+import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import javax.swing.Timer;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
 import graph.MazeGraph;
@@ -274,28 +267,103 @@ public class GameFrame extends JFrame implements KeyListener {
             //  the game, the timer should be stopped. If the game ended in a `VICTORY`, then call
             //  `showWinMessage()`. If the game ended in a `DEFEAT`, call `showLoseMessage()`.
             //  Otherwise, update the play state to begin the next life.
+        PropertyChangeListener updateGameState = e -> {
+            switch (e.getNewValue()) {
+                case GameModel.GameState.VICTORY -> {
+                    timer.stop();
+                    showWinMessage();
+                }
+                case GameModel.GameState.DEFEAT -> {
+                    timer.stop();
+                    showLoseMessage();
+                }
+                case GameModel.GameState.PLAYING -> updatePlayState.accept(PlayState.RUNNING);
+                case null, default -> {
+                    timer.stop();
+                    updatePlayState.accept(PlayState.LIFESTART);
+                }
+            }
+        };
+
+        model.addPropertyChangeListener("game_state", updateGameState);
     }
 
     /**
      * Show a modal dialog indicating that the current game has been won.
      */
     private void showWinMessage() {
-        // TODO 5.1B: Create and show a `JOptionPane` that congratulates the user for winning the
-        //   game and reports their final score (the exact wording/presentation is up to you). Use
-        //   the `JOptionPane` documentation to determine an appropriate method to call to produce
-        //   this dialog box and understand its parameters. When the dialog is closed by the player,
-        //   a new game should be created and shown.
+        final JOptionPane optionPane = new JOptionPane(
+                "Congratulations You Won!\n" +
+                        "Final Score: " + model.score(),
+                JOptionPane.PLAIN_MESSAGE,
+                JOptionPane.DEFAULT_OPTION
+        );
+        final JDialog dialog = new JDialog(this,
+                "Victory",
+                true);
+        dialog.setContentPane(optionPane);
+        dialog.setDefaultCloseOperation(
+                JDialog.DISPOSE_ON_CLOSE);
+        dialog.addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent we) {
+                newGame();
+            }
+        });
+        optionPane.addPropertyChangeListener(
+                new PropertyChangeListener() {
+                    public void propertyChange(PropertyChangeEvent e) {
+                        String prop = e.getPropertyName();
+
+                        if (dialog.isVisible()
+                                && (e.getSource() == optionPane)
+                                && (prop.equals(JOptionPane.VALUE_PROPERTY))) {
+                            newGame();
+                            dialog.setVisible(false);
+                        }
+                    }
+                });
+
+        dialog.pack();
+        dialog.setVisible(true);
     }
 
     /**
      * Show a modal dialog indicating that the current game has been lost.
      */
     private void showLoseMessage() {
-        // TODO 5.1C: Create and show a `JOptionPane` that tells the user that their game is over and
-        //  reports their final score (the exact wording/presentation is up to you). Use the
-        //   `JOptionPane` documentation to determine an appropriate method to call to produce this
-        //   dialog box and understand its parameters. When the dialog is closed by the player, a
-        //   new game should be created and shown.
+        final JOptionPane optionPane = new JOptionPane(
+                "You Lost!\n" +
+                        "Final Score: " + model.score(),
+                        JOptionPane.PLAIN_MESSAGE,
+                        JOptionPane.DEFAULT_OPTION
+                );
+        final JDialog dialog = new JDialog(this,
+                "Defeat",
+                true);
+        dialog.setContentPane(optionPane);
+        dialog.setDefaultCloseOperation(
+                JDialog.DISPOSE_ON_CLOSE);
+        dialog.addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent we) {
+                newGame();
+            }
+        });
+        optionPane.addPropertyChangeListener(
+                new PropertyChangeListener() {
+                    public void propertyChange(PropertyChangeEvent e) {
+                        String prop = e.getPropertyName();
+
+                        if (dialog.isVisible()
+                                && (e.getSource() == optionPane)
+                                && (prop.equals(JOptionPane.VALUE_PROPERTY))) {
+                            newGame();
+                            dialog.setVisible(false);
+                        }
+                    }
+                });
+
+        dialog.pack();
+        dialog.setVisible(true);
     }
 
     /* ****************************************************************
