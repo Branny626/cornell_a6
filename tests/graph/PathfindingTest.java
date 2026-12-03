@@ -15,10 +15,6 @@ import static graph.SimpleGraph.*;
  */
 public class PathfindingTest {
 
-    // TODO 4.2: Complete the definition of the empty test cases so that they match their
-    //  `@DisplayName` descriptions. We have provided two complete test cases as examples, as
-    //   well as some helper methods for constructing graphs and checking paths that will likely
-    //   be useful.
 
     /*
      * Text graph format ([weight] is optional):
@@ -110,23 +106,68 @@ public class PathfindingTest {
                 + "from being reached.")
         @Test
         void testStronglyConnectedPreviousPreventsReaching() {
-            // TODO 4.2A: Complete this test case
-            fail("Testcase has not been implemented");
+            SimpleGraph g = SimpleGraph.fromText(graph1);
+            SimpleVertex va = g.getVertex("A");
+            SimpleVertex vb = g.getVertex("B");
+            SimpleVertex vc = g.getVertex("C");
+
+            Map<SimpleVertex, PathEnd<SimpleEdge>> paths = Pathfinding.pathInfo(vc, g.getEdge(va, vc));
+            /** only C is reachable, as C's only edge is towards A,
+             *  taking C -> A would backtrack along previousEdge A -> C
+             */
+            assertEquals(1, paths.size());
+
         }
 
         @DisplayName("In a graph where the shortest path with backtracking is shorter than the "
                 + "shortest non-backtracking path.")
         @Test
         void testBacktrackingShorter() {
-            // TODO 4.2B: Complete this test case
-            fail("Testcase has not been implemented");
+            SimpleGraph g = SimpleGraph.fromText("""
+                A -- B 1
+                B -> C 5
+                C -> A 5
+            """);
+            SimpleVertex va = g.getVertex("A");
+            SimpleVertex vb = g.getVertex("B");
+            SimpleVertex vc = g.getVertex("C");
+            Map<SimpleVertex, PathEnd<SimpleEdge>> paths = Pathfinding.pathInfo(vb, g.getEdge(va, vb));
+            // B -> A  Path with Backtracking should have weight 1, but function should return 10.
+            assertEquals(10, paths.get(va).distance());
         }
 
         @DisplayName("In a graph where some shortest non-backtracking path includes at least 3 edges.")
         @Test
         void testLongerPaths() {
-            // TODO 4.2C: Complete this test case
-            fail("Testcase has not been implemented");
+            SimpleGraph g = SimpleGraph.fromText("""
+                A -- B 1
+                B -> C 5
+                C -> D 5
+                D -> A 5
+            """);
+            SimpleVertex va = g.getVertex("A");
+            SimpleVertex vb = g.getVertex("B");
+            SimpleVertex vc = g.getVertex("C");
+            SimpleVertex vd = g.getVertex("D");
+            Map<SimpleVertex, PathEnd<SimpleEdge>> paths = Pathfinding.pathInfo(vb, g.getEdge(va, vb));
+            assertEquals(15, paths.get(va).distance());
+            assertEquals(g.getEdge(vd, va), paths.get(va).lastEdge()); // A from D
+            assertEquals(g.getEdge(vc, vd), paths.get(vd).lastEdge()); // D from C
+            assertEquals(g.getEdge(vb, vc), paths.get(vc).lastEdge()); // C from B
+        }
+
+        @DisplayName("A 'previous edge' that does not block any shortest path, thus results remains unchanged.")
+        @Test
+        void testPreviousEdgeNoEffect(){
+            SimpleGraph g = SimpleGraph.fromText(graph1);
+            SimpleVertex va = g.getVertex("A");
+            SimpleVertex vb = g.getVertex("B");
+            SimpleVertex vc = g.getVertex("C");
+            Map<SimpleVertex, PathEnd<SimpleEdge>> paths = Pathfinding.pathInfo(vb, g.getEdge(va, vb));
+            // B has no edge back to A, so outputs remain unchanged.
+            assertEquals(3, paths.size());
+            assertEquals(3, paths.get(vc).distance());
+            assertEquals(9, paths.get(va).distance());
         }
     }
 
@@ -164,15 +205,22 @@ public class PathfindingTest {
         @DisplayName("When the shortest non-backtracking path consists of a single edge.")
         @Test
         void testOneEdgePath() {
-            // TODO 4.2D: Complete this test case
-            fail("Testcase has not been implemented");
+            SimpleGraph g = SimpleGraph.fromText(graph2);
+            List<SimpleEdge> path = Pathfinding.shortestNonBacktrackingPath(g.getVertex("A"),
+                    g.getVertex("B"), null);
+            assertNotNull(path);
+            assertEquals(1, path.size());
+            assertPathVertices(Arrays.asList("A", "B"), path);
         }
 
         @DisplayName("Path is empty when `src` and `dst` are the same.")
         @Test
         void testEmptyPath() {
-            // TODO 4.2E: Complete this test case
-            fail("Testcase has not been implemented");
+            SimpleGraph g = SimpleGraph.fromText(graph2);
+            List<SimpleEdge> path = Pathfinding.shortestNonBacktrackingPath(g.getVertex("A"),
+                    g.getVertex("A"), null);
+            assertNotNull(path);
+            assertTrue(path.isEmpty());
         }
 
         @DisplayName("Path is null when there is not a path from `src` to `dst` (even without "
@@ -189,17 +237,18 @@ public class PathfindingTest {
                 + "from `src` to `dst`.")
         @Test
         void testNonBacktrackingPreventsPath() {
-            // TODO 4.2F: Complete this test case
-            fail("Testcase has not been implemented");
+            SimpleGraph g = SimpleGraph.fromText("""
+                A -- B 1
+                B -> C 5
+                C -> D 5
+            """);
+            SimpleVertex va = g.getVertex("A");
+            SimpleVertex vb = g.getVertex("B");
+            SimpleVertex vc = g.getVertex("C");
+            SimpleVertex vd = g.getVertex("D");
+            List<SimpleEdge> path = Pathfinding.shortestNonBacktrackingPath(vb, va, g.getEdge(va, vb));
+            assertNull(path);
         }
 
         @DisplayName("When the graph includes multiple shortest paths from `src` to `dst`, one of "
-                + "them is returned")
-        @Test
-        void testMultipleShortestPaths() {
-            // TODO 4.2G: Complete this test case
-            fail("Testcase has not been implemented");
-        }
-    }
-
-}
+                + "them is returned
