@@ -128,14 +128,10 @@ public class GameModel {
         actors.add(new PacMannManual(this));
         // (Optional) Replace the above line with the following after completing TODO 6.1
         //actors.add(withAI ? new PacMannAI(this) : new PacMannManual(this));
-        // Uncomment the following line after completing TODO 4.3A
-        //actors.add(new Blinky(this));
-        // Uncomment the following line after completing TODO 4.3B
-        //actors.add(new Pinky(this));
-        // Uncomment the following line after completing TODO 4.3C
-        //actors.add(new Inky(this));
-        // Uncomment the following line after completing TODO 4.3D
-        //actors.add(new Clyde(this, randomness.generatorFor("Clyde")));
+        actors.add(new Blinky(this));
+        actors.add(new Pinky(this));
+        actors.add(new Inky(this));
+        actors.add(new Clyde(this, randomness.generatorFor("Clyde")));
 
         boolean notifyOnEdit = false; // no threads, so false is okay
         propSupport = new SwingPropertyChangeSupport(this, notifyOnEdit);

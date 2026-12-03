@@ -14,7 +14,6 @@ public class PacMannManual extends PacMann{
      */
     public PacMannManual(GameModel model) {
         super(model);
-        reset();
     }
 
     @Override
