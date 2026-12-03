@@ -1,5 +1,8 @@
 package graph;
 
+import a5.DynamicMinPQ;
+
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +47,29 @@ public class Pathfinding {
         // vertex.  Populated as vertices are discovered (not as they are settled).
         Map<V, PathEnd<E>> pathInfo = new HashMap<>();
 
-        // TODO 4.1A: Complete the implementation of this method according to its specification. Your
-        //  implementation should make use of Dijkstra's algorithm (modified to prevent path back-
-        //  tracking), creating a `DynamicMinPQ` to manage the "frontier" set of vertices, and settling
-        //  the vertices in this frontier in increasing distance order.
+        // Queue of discovered vertices that have not been visited yet
+        DynamicMinPQ<V> frontier = new DynamicMinPQ<>();
+
+        pathInfo.put(src, new PathEnd<>(0, previousEdge)); // src's last edge is previousEdge
+        frontier.put(src, 0); // src has distance 0 from itself
+
+        while(!frontier.isEmpty()) {
+            V v = frontier.remove(); // v is frontier element that is closest to s
+
+            for (E edge : v.outgoingEdges()) { // iterate over v's neighbors
+                V neighbor = edge.head();
+                double dist = pathInfo.get(v).distance() + edge.weight(); // neighbor's shortest-path distance via v
+                if (pathInfo.get(v).lastEdge() != null && pathInfo.get(v).lastEdge().tail() == edge.head())
+                    continue;
+                if (!pathInfo.containsKey(neighbor)) { // neighbor is first discovered
+                    pathInfo.put(neighbor, new PathEnd<>(dist, edge)); // add to pathInfo map
+                    frontier.put(neighbor, dist); // add to frontier priority queue
+                } else if (pathInfo.get(neighbor).distance() > dist) { // we found a shorter path to neighbor
+                    pathInfo.put(neighbor, new PathEnd<>(dist, edge)); // update discovered map
+                    frontier.put(neighbor, dist); // update priority to reflect this new distance
+                }
+            }
+        }
 
         return pathInfo;
     }
@@ -59,7 +81,15 @@ public class Pathfinding {
      * non-backtracking simple paths from `src` to all reachable vertices.
      */
     static <V, E extends WeightedEdge<V>> List<E> pathTo(Map<V, PathEnd<E>> pathInfo, V src, V dst) {
-        // TODO 4.1B: Complete this implementation of this method according to its specification.
-        throw new UnsupportedOperationException();
+        List<E> path = new ArrayList<>();
+        V current = dst;
+
+        while (!current.equals(src)) {
+            E lastEdge = pathInfo.get(current).lastEdge();
+            path.addFirst(lastEdge);
+            current = lastEdge.tail();
+        }
+
+        return path;
     }
 }
