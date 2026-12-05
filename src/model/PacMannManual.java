@@ -1,11 +1,7 @@
 package model;
 
-import java.util.List;
-import graph.MazeGraph;
-import graph.MazeGraph.Direction;
+
 import graph.MazeGraph.MazeEdge;
-import graph.MazeGraph.IPair;
-import graph.MazeGraph.MazeVertex;
 
 public class PacMannManual extends PacMann{
 

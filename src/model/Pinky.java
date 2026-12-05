@@ -1,9 +1,7 @@
 package model;
 
 import java.awt.Color;
-
 import graph.MazeGraph;
-import graph.MazeGraph.IPair;
 import graph.MazeGraph.MazeVertex;
 
 public class Pinky extends Ghost {

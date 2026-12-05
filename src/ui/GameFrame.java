@@ -292,78 +292,34 @@ public class GameFrame extends JFrame implements KeyListener {
      * Show a modal dialog indicating that the current game has been won.
      */
     private void showWinMessage() {
-        final JOptionPane optionPane = new JOptionPane(
-                "Congratulations You Won!\n" +
-                        "Final Score: " + model.score(),
-                JOptionPane.PLAIN_MESSAGE,
-                JOptionPane.DEFAULT_OPTION
-        );
-        final JDialog dialog = new JDialog(this,
+        JOptionPane.showOptionDialog(
+                this,
+                "Congratulations, you won!\nFinal Score: " + model.score(),
                 "Victory",
-                true);
-        dialog.setContentPane(optionPane);
-        dialog.setDefaultCloseOperation(
-                JDialog.DISPOSE_ON_CLOSE);
-        dialog.addWindowListener(new WindowAdapter() {
-            public void windowClosing(WindowEvent we) {
-                newGame();
-            }
-        });
-        optionPane.addPropertyChangeListener(
-                new PropertyChangeListener() {
-                    public void propertyChange(PropertyChangeEvent e) {
-                        String prop = e.getPropertyName();
-
-                        if (dialog.isVisible()
-                                && (e.getSource() == optionPane)
-                                && (prop.equals(JOptionPane.VALUE_PROPERTY))) {
-                            newGame();
-                            dialog.setVisible(false);
-                        }
-                    }
-                });
-
-        dialog.pack();
-        dialog.setVisible(true);
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                new String[] {"Play Again"},
+                "Play Again"
+        );
+        newGame();
     }
 
     /**
      * Show a modal dialog indicating that the current game has been lost.
      */
     private void showLoseMessage() {
-        final JOptionPane optionPane = new JOptionPane(
-                "You Lost!\n" +
-                        "Final Score: " + model.score(),
-                        JOptionPane.PLAIN_MESSAGE,
-                        JOptionPane.DEFAULT_OPTION
-                );
-        final JDialog dialog = new JDialog(this,
+        JOptionPane.showOptionDialog(
+                this,
+                "Game Over, you lost!\nFinal Score: " + model.score(),
                 "Defeat",
-                true);
-        dialog.setContentPane(optionPane);
-        dialog.setDefaultCloseOperation(
-                JDialog.DISPOSE_ON_CLOSE);
-        dialog.addWindowListener(new WindowAdapter() {
-            public void windowClosing(WindowEvent we) {
-                newGame();
-            }
-        });
-        optionPane.addPropertyChangeListener(
-                new PropertyChangeListener() {
-                    public void propertyChange(PropertyChangeEvent e) {
-                        String prop = e.getPropertyName();
-
-                        if (dialog.isVisible()
-                                && (e.getSource() == optionPane)
-                                && (prop.equals(JOptionPane.VALUE_PROPERTY))) {
-                            newGame();
-                            dialog.setVisible(false);
-                        }
-                    }
-                });
-
-        dialog.pack();
-        dialog.setVisible(true);
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                new String[] {"Play Again"},
+                "Play Again"
+        );
+        newGame();
     }
 
     /* ****************************************************************

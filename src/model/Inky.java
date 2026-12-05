@@ -1,8 +1,6 @@
 package model;
 
 import java.awt.Color;
-
-import graph.MazeGraph.IPair;
 import graph.MazeGraph.MazeVertex;
 
 public class Inky extends Ghost {

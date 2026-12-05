@@ -125,9 +125,7 @@ public class GameModel {
         state = GameState.READY;
 
         actors = new ArrayList<>();
-        actors.add(new PacMannManual(this));
-        // (Optional) Replace the above line with the following after completing TODO 6.1
-        //actors.add(withAI ? new PacMannAI(this) : new PacMannManual(this));
+        actors.add(withAI ? new PacMannAI(this) : new PacMannManual(this));
         actors.add(new Blinky(this));
         actors.add(new Pinky(this));
         actors.add(new Inky(this));

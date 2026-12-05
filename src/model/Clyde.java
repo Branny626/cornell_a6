@@ -3,8 +3,6 @@ package model;
 import java.awt.Color;
 import java.util.Random;
 import java.lang.Math;
-
-import graph.MazeGraph.IPair;
 import graph.MazeGraph.MazeVertex;
 
 public class Clyde extends Ghost {
@@ -23,7 +21,7 @@ public class Clyde extends Ghost {
             double distance = Math.sqrt(x_distance+y_distance);
 
             if (distance >= 10.0) {
-                return model.blinky().target();
+                return model.pacMann().nearestVertex();
             } else {
                 int rand_x = rand.nextInt(model.width());
                 int rand_y = rand.nextInt(model.height());
