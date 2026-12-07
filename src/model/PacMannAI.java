@@ -9,14 +9,27 @@ import java.util.*;
 
 public class PacMannAI extends PacMann {
 
+    //Constant value for positive infinity
     private static final double INF = Double.POSITIVE_INFINITY;
+
+    // A list of all the ghost actors in the model
     private Ghost[] ghosts;
+
+    //A list of all the edges we plan to visit
     private List<MazeEdge> plan = List.of();
 
+    /**
+     * Construct a PacMannAI character associated to the given `model`.
+     */
     public PacMannAI(GameModel model) {
         super(model);
     }
 
+    /**
+     * Returns the next edge that this actor will traverse in the game graph. Navigation strategy is
+     * delegated to the subclass.  Will only be called when this actor is standing on a vertex,
+     * which must equal the returned edge's tail.
+     */
     @Override
     public MazeEdge nextEdge() {
         if (ghosts == null) {
@@ -24,7 +37,7 @@ public class PacMannAI extends PacMann {
         }
         MazeVertex here = nearestVertex();
 
-        // how fast could a dangerous ghost get to each vertex?
+        // map of where all the ghosts are, including ghosts who are about to stop fleeing
         List<MazeVertex> ghostSpots = new ArrayList<>();
         for (Ghost g : ghosts) {
             boolean chasing = g.state() == Ghost.GhostState.CHASE;
