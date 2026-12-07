@@ -16,16 +16,16 @@ public class Clyde extends Ghost {
     protected MazeVertex target() {
         if (state == GhostState.CHASE) {
             MazeVertex pacMann = model.pacMann().nearestVertex();
-            double x_distance = Math.pow(nearestVertex().loc().i() - pacMann.loc().i(), 2);
-            double y_distance = Math.pow(nearestVertex().loc().j() - pacMann.loc().j(), 2);
-            double distance = Math.sqrt(x_distance+y_distance);
+            double xDistance = Math.pow(nearestVertex().loc().i() - pacMann.loc().i(), 2);
+            double yDistance = Math.pow(nearestVertex().loc().j() - pacMann.loc().j(), 2);
+            double distance = Math.sqrt(xDistance+yDistance);
 
             if (distance >= 10.0) {
                 return model.pacMann().nearestVertex();
             } else {
-                int rand_x = rand.nextInt(model.width());
-                int rand_y = rand.nextInt(model.height());
-                return model.graph().closestTo(rand_x, rand_y);
+                int randX = rand.nextInt(model.width());
+                int randY = rand.nextInt(model.height());
+                return model.graph().closestTo(randX, randY);
             }
         }  else if (state == GhostState.FLEE) {
             return model.graph().closestTo(model.width()-3, model.height()-3);

@@ -261,12 +261,6 @@ public class GameFrame extends JFrame implements KeyListener {
         model.addPropertyChangeListener("lives", updateScoreLabel);
         updateScoreLabel.propertyChange(null); // initialize score label
 
-            // TODO 5.1A: Add a property change listener to detect a change to the "game_state" property.
-            //  The method `e.getNewValue()` of its `PropertyEvent` parameter `e` returns an Object
-            //  with dynamic type `GameModel.GameState`. If the player is not actively `PLAYING`
-            //  the game, the timer should be stopped. If the game ended in a `VICTORY`, then call
-            //  `showWinMessage()`. If the game ended in a `DEFEAT`, call `showLoseMessage()`.
-            //  Otherwise, update the play state to begin the next life.
         PropertyChangeListener updateGameState = e -> {
             switch (e.getNewValue()) {
                 case GameModel.GameState.VICTORY -> {

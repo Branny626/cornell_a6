@@ -116,7 +116,9 @@ public class PathfindingTest {
              *  taking C -> A would backtrack along previousEdge A -> C
              */
             assertEquals(1, paths.size());
-
+            assertTrue(paths.containsKey(vc));
+            assertFalse(paths.containsKey(va));
+            assertFalse(paths.containsKey(vb));
         }
 
         @DisplayName("In a graph where the shortest path with backtracking is shorter than the "
@@ -124,10 +126,10 @@ public class PathfindingTest {
         @Test
         void testBacktrackingShorter() {
             SimpleGraph g = SimpleGraph.fromText("""
-                A -- B 1
-                B -> C 5
-                C -> A 5
-            """);
+                        A -- B 1
+                        B -> C 5
+                        C -> A 5
+                    """);
             SimpleVertex va = g.getVertex("A");
             SimpleVertex vb = g.getVertex("B");
             SimpleVertex vc = g.getVertex("C");
@@ -140,11 +142,11 @@ public class PathfindingTest {
         @Test
         void testLongerPaths() {
             SimpleGraph g = SimpleGraph.fromText("""
-                A -- B 1
-                B -> C 5
-                C -> D 5
-                D -> A 5
-            """);
+                        A -- B 1
+                        B -> C 5
+                        C -> D 5
+                        D -> A 5
+                    """);
             SimpleVertex va = g.getVertex("A");
             SimpleVertex vb = g.getVertex("B");
             SimpleVertex vc = g.getVertex("C");
@@ -158,7 +160,7 @@ public class PathfindingTest {
 
         @DisplayName("A 'previous edge' that does not block any shortest path, thus results remains unchanged.")
         @Test
-        void testPreviousEdgeNoEffect(){
+        void testPreviousEdgeNoEffect() {
             SimpleGraph g = SimpleGraph.fromText(graph1);
             SimpleVertex va = g.getVertex("A");
             SimpleVertex vb = g.getVertex("B");
@@ -238,10 +240,10 @@ public class PathfindingTest {
         @Test
         void testNonBacktrackingPreventsPath() {
             SimpleGraph g = SimpleGraph.fromText("""
-                A -- B 1
-                B -> C 5
-                C -> D 5
-            """);
+                        A -- B 1
+                        B -> C 5
+                        C -> D 5
+                    """);
             SimpleVertex va = g.getVertex("A");
             SimpleVertex vb = g.getVertex("B");
             SimpleVertex vc = g.getVertex("C");
@@ -251,4 +253,23 @@ public class PathfindingTest {
         }
 
         @DisplayName("When the graph includes multiple shortest paths from `src` to `dst`, one of "
-                + "them is returned
+                + "them is returned")
+        @Test
+        void testMultipleShortestPaths() {
+            // A to B to D and A to C to D both have length 2
+            SimpleGraph g = SimpleGraph.fromText("""
+            A -> B 1
+            A -> C 1
+            B -> D 1
+            C -> D 1
+            """);
+            List<SimpleEdge> path = Pathfinding.shortestNonBacktrackingPath(g.getVertex("A"),
+                    g.getVertex("D"), null);
+            assertNotNull(path);
+            assertEquals(2, path.size());
+            assertEquals("A", path.getFirst().tail().label);               // see if starts at A
+            assertEquals(path.getFirst().head(), path.getLast().tail());            // edges connect
+            assertEquals("D", path.getLast().head().label);                // ends at D
+        }
+    }
+}
