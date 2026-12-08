@@ -4,12 +4,26 @@ import java.awt.Color;
 import graph.MazeGraph;
 import graph.MazeGraph.MazeVertex;
 
+/**
+ * A Pinky ghost in the game of PacMann. The pink ghost who enters the game after 4 seconds.
+ * Pinky targets the coordinate that is 3 units in front of PacMann in the CHASE state,
+ * and targets the northeast corner otherwise.
+ */
 public class Pinky extends Ghost {
 
+    /**
+     * Construct Pinky associated to the given `model` with the color pink and an initial delay of 4000 ms
+     */
     public Pinky (GameModel model) {
         super(model, Color.pink, 4000);
     }
 
+    /**
+     * This method has two behaviors depending on the ghosts state:
+     * CHASE: returns the vertex that is approximately 3 units away from PacMann
+     * in the current direction that PacMann is facing.
+     * Not CHASE: returns the vertex that corresponds to (model.height()-3, 2)
+     */
     @Override
     protected MazeVertex target() {
         if (state == GhostState.CHASE) {

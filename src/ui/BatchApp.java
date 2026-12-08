@@ -38,7 +38,7 @@ public class BatchApp {
         // Default configuration parameters
         int width = 10;
         int height = 10;
-        int numGames = 20;
+        int numGames = 100;
         // Default to a different seed every time
         long seed = System.currentTimeMillis();
 

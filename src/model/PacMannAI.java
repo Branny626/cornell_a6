@@ -7,6 +7,12 @@ import graph.Pathfinding;
 
 import java.util.*;
 
+/**
+ * The yellow protagonist of the game who seeks to eat the dots in the board maze while evading
+ * capture by the ghosts. Controls PacMann's navigation automatically by prioritizing hunting ghosts,
+ * collecting dots, collecting pellets, and then avoiding ghosts in that order. Provides a path to display
+ * PacMann's intended route at any point.
+ */
 public class PacMannAI extends PacMann {
 
     //Constant value for positive infinity
@@ -26,9 +32,10 @@ public class PacMannAI extends PacMann {
     }
 
     /**
-     * Returns the next edge that this actor will traverse in the game graph. Navigation strategy is
-     * delegated to the subclass.  Will only be called when this actor is standing on a vertex,
-     * which must equal the returned edge's tail.
+     * Returns the next edge that this actor will traverse in the game graph. The strategy is
+     * to hunt fleeing ghosts as they are a limited source of points, then go to dots and then pellets.
+     * If there are no safe paths to those items, then we run toward the safest position.
+     * Will only be called when this actor is standing on a vertex, which must equal the returned edge's tail.
      */
     @Override
     public MazeEdge nextEdge() {
@@ -46,21 +53,27 @@ public class PacMannAI extends PacMann {
                 ghostSpots.add(g.nearestVertex());
             }
         }
+
+        // a map of the fastest a ghost can get to any vertex with lower values meaning the ghost is closer
         Map<MazeVertex, Double> danger = dijkstra(ghostSpots, new HashMap<>(), 0, new HashMap<>());
 
-        // everywhere we can get to before the ghosts
-        Map<MazeVertex, MazeEdge> via = new HashMap<>();
-        Map<MazeVertex, Double> cost = dijkstra(List.of(here), danger, 1.0, via);
+        // a map of every edge we can get to before the ghosts
+        Map<MazeVertex, MazeEdge> safe = new HashMap<>();
+
+        // a map of the cost to get to every vertex that is safe
+        Map<MazeVertex, Double> cost = dijkstra(List.of(here), danger, 0.5, safe);
 
         // 1. hunt a fleeing ghost
         MazeVertex goal = huntTarget(here, cost);
 
-        // 2. nearest dot (pellets only when a ghost is close), 3. otherwise nearest pellet
+        // 2. nearest dot or pellets when a ghost is close, or they are the only one left
         MazeVertex pellet = null;
-        boolean pressed = danger.getOrDefault(here, INF) < 10;
+        boolean ghostBehind = danger.getOrDefault(here, INF) < 10; //tracks whether there is a ghost nearby
         for (MazeVertex v : cost.keySet()) {
             GameModel.Item item = model.itemAt(v);
-            if (goal != null || v.equals(here) || item == GameModel.Item.NONE) {
+            if (goal != null)
+                break;
+            if (v.equals(here) || item == GameModel.Item.NONE) {
                 continue;
             }
             if (item == GameModel.Item.PELLET) {
@@ -71,16 +84,15 @@ public class PacMannAI extends PacMann {
                 goal = v;
             }
         }
-        if (goal == null || (pressed && pellet != null)) {
+        if (goal == null || (ghostBehind && pellet != null)) {
             goal = (pellet != null) ? pellet : goal;
         }
 
-        // 4. nothing safe, so run toward whichever neighbor the ghosts reach last
+        // 3. if there is nothing safe, run toward the neighbor that the ghosts reach last
         if (goal == null) {
             MazeEdge best = null;
             for (MazeEdge e : here.outgoingEdges()) {
-                if (best == null || danger.getOrDefault(e.head(), INF)
-                        > danger.getOrDefault(best.head(), INF)) {
+                if (best == null || danger.getOrDefault(e.head(), INF) > danger.getOrDefault(best.head(), INF)) {
                     best = e;
                 }
             }
@@ -91,17 +103,17 @@ public class PacMannAI extends PacMann {
 
         // rebuild the path back from the goal
         List<MazeEdge> path = new ArrayList<>();
-        for (MazeVertex v = goal; !v.equals(here); v = via.get(v).tail()) {
-            path.addFirst(via.get(v));
+        for (MazeVertex v = goal; !v.equals(here); v = safe.get(v).tail()) {
+            path.addFirst(safe.get(v));
         }
         plan = path;
         return path.getFirst();
     }
 
     /**
-     * Finds the vertex where we can catch the fleeing ghost soonest, or null.
-     * Fleeing ghosts run to a fixed corner at half speed, so we walk along their
-     * route and stop at the first vertex we can reach before (or when) they do.
+     * Finds the vertex where we can catch the fleeing ghost fastest, or null if we cannot reach in time.
+     * Since ghosts travel at half speed, we walk along their route and stop at the first vertex
+     * we can reach at the same time the ghost reaches it.
      */
     private MazeVertex huntTarget(MazeVertex here, Map<MazeVertex, Double> cost) {
         MazeVertex best = null;
@@ -109,49 +121,51 @@ public class PacMannAI extends PacMann {
 
         for (Ghost g : ghosts) {
             // ghosts about to stop fleeing are counted as dangerous, so skip them
-            if (g.state() != Ghost.GhostState.FLEE || g.fleeTimeRemaining() < 2000 || g.target() == null) {
+            if (g.state() != Ghost.GhostState.FLEE || g.fleeTimeRemaining() < 1500) {
                 continue;
             }
-            double budget = g.fleeTimeRemaining() * baseSpeed();
+            double timeToGetGhost = g.fleeTimeRemaining() * baseSpeed();
 
             MazeEdge edge = g.currentEdge();
             MazeVertex ghostAt = edge.head();
-            MazeVertex cameFrom = edge.tail();
-            double t = (1 - g.location().progress()) * edge.weight() * 2; // time until ghost hits ghostAt
-            List<MazeEdge> route = Pathfinding.shortestNonBacktrackingPath(ghostAt, g.target(), edge);
+            MazeVertex ghostFrom = edge.tail();
+            double t = (1 - g.location().progress()) * edge.weight() * 2; // time until ghost reaches the vertex it's going to
+            List<MazeEdge> ghostRoute = Pathfinding.shortestNonBacktrackingPath(ghostAt, g.target(), edge);
 
             MazeVertex meet = null;
             double meetTime = INF;
             int i = 0;
-            while (t * 1.25 < budget) {
+            while (t * 1.25 < timeToGetGhost) {
                 if (ghostAt.equals(here)) {
-                    // ghost is coming through us, so go back up the edge it's coming down
-                    if (cost.containsKey(cameFrom)) {
-                        meet = cameFrom;
+                    // go back up the edge the ghost is going down to cut it off
+                    if (cost.containsKey(ghostFrom)) {
+                        meet = ghostFrom;
                         meetTime = t;
                         break;
                     }
                 } else if (cost.containsKey(ghostAt) && cost.get(ghostAt) <= t) {
+                    // meet at the vertex the ghost is at
                     meet = ghostAt;
                     meetTime = t;
                     break;
                 }
 
-                if (route == null || i >= route.size()) {
-                    // ghost is parked in its corner, so just walk over to it
+                if (ghostRoute == null || i >= ghostRoute.size()) {
+                    // ghost is at their own target
                     if (cost.containsKey(ghostAt) && !ghostAt.equals(here)
-                            && cost.get(ghostAt) * 1.25 < budget) {
+                            && cost.get(ghostAt) * 1.25 < timeToGetGhost) {
                         meet = ghostAt;
                         meetTime = cost.get(ghostAt);
                     }
                     break;
                 }
-                MazeEdge next = route.get(i++);
-                cameFrom = next.tail();
+                MazeEdge next = ghostRoute.get(i++);
+                ghostFrom = next.tail();
                 ghostAt = next.head();
                 t += next.weight() * 2;
             }
 
+            // updates to return the vertex that cuts off the closest ghost
             if (meet != null && meetTime <= 25 && meetTime < bestTime) {
                 best = meet;
                 bestTime = meetTime;
@@ -160,32 +174,38 @@ public class PacMannAI extends PacMann {
         return best;
     }
 
+    /**
+     * Returns 'plan' and defaults to the single-edge pacmann is traversing
+     * */
     @Override
     public List<MazeEdge> guidancePath() {
         return plan.isEmpty() ? super.guidancePath() : plan;
     }
 
-    /** Dijkstra that skips vertices where we wouldn't beat `danger` by at least `margin`. */
+    /**
+     * Dijkstra that skips vertices that we cannot reach safely by at least a margin.
+     * */
     private Map<MazeVertex, Double> dijkstra(List<MazeVertex> sources, Map<MazeVertex, Double> danger,
-                                             double margin, Map<MazeVertex, MazeEdge> via) {
+                                             double margin, Map<MazeVertex, MazeEdge> safe) {
         Map<MazeVertex, Double> dist = new HashMap<>();
         DynamicMinPQ<MazeVertex> pq = new DynamicMinPQ<>();
         for (MazeVertex s : sources) {
             dist.put(s, 0.0);
             pq.put(s, 0.0);
         }
-        while (!pq.isEmpty()) {
-            MazeVertex v = pq.remove();
-            for (MazeEdge e : v.outgoingEdges()) {
-                MazeVertex w = e.head();
-                double d = dist.get(v) + e.weight();
-                if (d + margin >= danger.getOrDefault(w, INF)) {
+        while(!pq.isEmpty()) {
+            MazeVertex v = pq.remove(); // v is frontier element that is closest to s
+
+            for (MazeEdge edge : v.outgoingEdges()) { // iterate over v's neighbors
+                MazeVertex neighbor = edge.head();
+                double d = dist.get(v) + edge.weight(); // neighbor's shortest-path distance through v
+                if (d + margin >= danger.getOrDefault(neighbor, INF)) {
                     continue;
                 }
-                if (d < dist.getOrDefault(w, INF)) {
-                    dist.put(w, d);
-                    via.put(w, e);
-                    pq.put(w, d);
+                if (d < dist.getOrDefault(neighbor, INF)) {
+                    dist.put(neighbor, d);
+                    safe.put(neighbor, edge);
+                    pq.put(neighbor, d);
                 }
             }
         }
