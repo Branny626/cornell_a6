@@ -1,16 +1,16 @@
 Assignment 6: Pac-Mann
 
-Assignment completion time (rounded to nearest hour):
+Assignment completion time (rounded to nearest hour): 16
 
-[x] the appropriate choice: [] Worked alone   [] Completed with a partner
+[x] the appropriate choice: [] Worked alone   [x] Completed with a partner
 
 Partner 1:
-  Name:
-  Net-ID:
+  Name: Fred Xiao
+  Net-ID: fx66
 
 Partner 2:
-  Name:
-  Net-Id:
+  Name: Brandon Hsi
+  Net-Id: sh2765
 
 If you worked with a partner, use the space below to describe your collaboration.
 Where/when did you work on the assignment? Who took the lead on different parts?

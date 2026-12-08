@@ -8,10 +8,9 @@ import graph.Pathfinding;
 import java.util.*;
 
 /**
- * The yellow protagonist of the game who seeks to eat the dots in the board maze while evading
- * capture by the ghosts. Controls PacMann's navigation automatically by prioritizing hunting ghosts,
- * collecting dots, collecting pellets, and then avoiding ghosts in that order. Provides a path to display
- * PacMann's intended route at any point.
+ * PacMann controlled by AI. The AI functions with this priority order: chase fleeing ghosts, eat dots,
+ * eat pellets, and if none of those are safe, run away from the ghosts.
+ * Keeps its current route in `plan` so the GUI can draw it.
  */
 public class PacMannAI extends PacMann {
 
@@ -21,7 +20,7 @@ public class PacMannAI extends PacMann {
     // A list of all the ghost actors in the model
     private Ghost[] ghosts;
 
-    //A list of all the edges we plan to visit
+    //A list of all the edges we plan to visit in order
     private List<MazeEdge> plan = List.of();
 
     /**
@@ -39,10 +38,11 @@ public class PacMannAI extends PacMann {
      */
     @Override
     public MazeEdge nextEdge() {
+        // ghosts cannot be set up in the constructor, so they are assigned on the first run of this method
         if (ghosts == null) {
             ghosts = new Ghost[]{model.blinky(), model.pinky(), model.inky(), model.clyde()};
         }
-        MazeVertex here = nearestVertex();
+        MazeVertex here = nearestVertex(); // the vertex we currently are at
 
         // map of where all the ghosts are, including ghosts who are about to stop fleeing
         List<MazeVertex> ghostSpots = new ArrayList<>();
@@ -57,16 +57,16 @@ public class PacMannAI extends PacMann {
         // a map of the fastest a ghost can get to any vertex with lower values meaning the ghost is closer
         Map<MazeVertex, Double> danger = dijkstra(ghostSpots, new HashMap<>(), 0, new HashMap<>());
 
-        // a map of every edge we can get to before the ghosts
+        // a map of every edge we can use to reach a vertex before the ghosts
         Map<MazeVertex, MazeEdge> safe = new HashMap<>();
 
         // a map of the cost to get to every vertex that is safe
         Map<MazeVertex, Double> cost = dijkstra(List.of(here), danger, 0.5, safe);
 
-        // 1. hunt a fleeing ghost
+        // try to hunt a ghost first
         MazeVertex goal = huntTarget(here, cost);
 
-        // 2. nearest dot or pellets when a ghost is close, or they are the only one left
+        // otherwise look for the nearest dot or pellets when a ghost is close, or they are the only one left
         MazeVertex pellet = null;
         boolean ghostBehind = danger.getOrDefault(here, INF) < 10; //tracks whether there is a ghost nearby
         for (MazeVertex v : cost.keySet()) {
@@ -84,11 +84,12 @@ public class PacMannAI extends PacMann {
                 goal = v;
             }
         }
+        // goes to a pellet if a ghost is nearby
         if (goal == null || (ghostBehind && pellet != null)) {
             goal = (pellet != null) ? pellet : goal;
         }
 
-        // 3. if there is nothing safe, run toward the neighbor that the ghosts reach last
+        // if there is nothing safe, run toward the neighbor that the ghosts reach last
         if (goal == null) {
             MazeEdge best = null;
             for (MazeEdge e : here.outgoingEdges()) {
@@ -199,7 +200,7 @@ public class PacMannAI extends PacMann {
             for (MazeEdge edge : v.outgoingEdges()) { // iterate over v's neighbors
                 MazeVertex neighbor = edge.head();
                 double d = dist.get(v) + edge.weight(); // neighbor's shortest-path distance through v
-                if (d + margin >= danger.getOrDefault(neighbor, INF)) {
+                if (d + margin >= danger.getOrDefault(neighbor, INF)) { // a ghost gets to this vertex first
                     continue;
                 }
                 if (d < dist.getOrDefault(neighbor, INF)) {
